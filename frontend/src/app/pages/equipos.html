@@ -1,0 +1,78 @@
+<!-- Título y mensajes -->
+<h2>Equipos</h2>
+@if (aviso()) {
+  <p class="aviso">{{ aviso() }}</p>
+}
+@if (error()) {
+  <p class="error">{{ error() }}</p>
+}
+
+<!-- Formulario para registrar o editar (encargado o administrador) -->
+@if (gestiona()) {
+  <form class="tarjeta" #f="ngForm" (ngSubmit)="guardar()">
+    <h3>{{ formulario.id ? 'Editar equipo' : 'Registrar equipo' }}</h3>
+    <label>Nombre <input name="nombre" [(ngModel)]="formulario.nombre" required maxlength="100" /></label>
+    <label>Descripción <input name="descripcion" [(ngModel)]="formulario.descripcion" required maxlength="255" /></label>
+    <label>Categoría <input name="categoria" [(ngModel)]="formulario.categoria" required maxlength="60" /></label>
+    <label>Código de inventario <input name="codigo" [(ngModel)]="formulario.codigoInventario" required maxlength="40" /></label>
+    <!-- El estado solo se cambia a mano entre DISPONIBLE e INACTIVO -->
+    @if (formulario.id && (formulario.estado === 'DISPONIBLE' || formulario.estado === 'INACTIVO')) {
+      <label>
+        Estado
+        <select name="estado" [(ngModel)]="formulario.estado">
+          <option>DISPONIBLE</option>
+          <option>INACTIVO</option>
+        </select>
+      </label>
+    }
+    <button [disabled]="f.invalid">Guardar</button>
+    @if (formulario.id) {
+      <button type="button" class="secundario" (click)="formulario = {}">Cancelar</button>
+    }
+  </form>
+}
+
+<!-- Formulario de solicitud: aparece al pulsar Solicitar -->
+@if (solicitud) {
+  <form class="tarjeta" #s="ngForm" (ngSubmit)="enviarSolicitud()">
+    <h3>Solicitar: {{ nombrePedido }}</h3>
+    <label>Motivo <input name="motivo" [(ngModel)]="solicitud.motivo" required maxlength="255" /></label>
+    <label>
+      Fecha de devolución estimada
+      <input name="fecha" type="date" [(ngModel)]="solicitud.fechaDevolucionEstimada" [min]="hoy" required />
+    </label>
+    <button [disabled]="s.invalid">Enviar solicitud</button>
+    <button type="button" class="secundario" (click)="solicitud = null">Cerrar</button>
+  </form>
+}
+
+<!-- Listado de equipos -->
+<table>
+  <thead>
+    <tr><th>Código</th><th>Equipo</th><th>Categoría</th><th>Encargado</th><th>Estado</th><th>Acciones</th></tr>
+  </thead>
+  <tbody>
+    <!-- Una fila por cada equipo -->
+    @for (e of equipos(); track e.id) {
+      <tr>
+        <td>{{ e.codigoInventario }}</td>
+        <td>{{ e.nombre }}<small>{{ e.descripcion }}</small></td>
+        <td>{{ e.categoria }}</td>
+        <td>{{ e.encargado }}</td>
+        <td><span class="estado">{{ e.estado }}</span></td>
+        <td>
+          <!-- No se puede solicitar un equipo propio (RN03) -->
+          @if (e.estado === 'DISPONIBLE' && !esMio(e)) {
+            <button (click)="pedir(e)">Solicitar</button>
+          }
+          @if (gestiona() && puedeAdministrar(e)) {
+            <button class="secundario" (click)="editar(e)">Editar</button>
+            <button class="peligro" (click)="eliminar(e)">Eliminar</button>
+          }
+        </td>
+      </tr>
+    } @empty {
+      <tr><td colspan="6">No hay equipos registrados.</td></tr>
+    }
+  </tbody>
+</table>
