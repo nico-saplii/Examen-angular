@@ -23,6 +23,10 @@ router.get('/', async (req, res) => {
 router.post('/', async (req, res) => {
   const equipoId = id(req.body.equipoId);
   const motivo = texto(req.body.motivo, 'motivo', 255);
+  // El motivo debe explicar para qué se pide el equipo
+  if (motivo.length < 10) {
+    throw new ErrorHttp(400, 'El motivo debe tener al menos 10 caracteres');
+  }
   const fecha = fechaFutura(req.body.fechaDevolucionEstimada);
 
   const nuevoId = await pool.transaccion(async (con) => {
@@ -91,9 +95,13 @@ const soloPropietario = (equipo, usuario) => {
 const cambiarEstado = (con, solicitudId, estado) =>
   con.query('UPDATE solicitudes_prestamo SET estado=? WHERE id=?', [estado, solicitudId]);
 
-// Editar motivo o fecha mientras esté pendiente
+/// Editar motivo o fecha mientras esté pendiente
 router.put('/:id', async (req, res) => {
   const motivo = texto(req.body.motivo, 'motivo', 255);
+  // El motivo debe explicar para qué se pide el equipo
+  if (motivo.length < 10) {
+    throw new ErrorHttp(400, 'El motivo debe tener al menos 10 caracteres');
+  }
   const fecha = fechaFutura(req.body.fechaDevolucionEstimada);
   await sobrePendiente(id(req.params.id), async (con, s) => {
     soloSolicitante(s, req.usuario);
